@@ -20,6 +20,7 @@ return {
       "markdown_inline",
       "prisma",
       "query",
+      "rust",
       "svelte",
       "tsx",
       "typescript",

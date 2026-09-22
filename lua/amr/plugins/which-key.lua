@@ -8,8 +8,22 @@ return {
     vim.o.timeoutlen = 300
   end,
   opts = {
-    -- your configuration comes here
-    -- or leave it empty to use the default settings
-    -- refer to the configuration section below
+    spec = {
+      -- Group names for <leader> prefixes; without these which-key only shows
+      -- "+N keymaps" for each letter.
+      { "<leader>c", group = "code" },
+      { "<leader>e", group = "explorer" },
+      { "<leader>h", group = "git hunks" },
+      { "<leader>l", group = "lint" },
+      { "<leader>m", group = "markdown / format" },
+      { "<leader>n", group = "swap next" },
+      { "<leader>o", group = "opencode / claude" },
+      { "<leader>p", group = "swap previous" },
+      { "<leader>r", group = "substitute" },
+      { "<leader>s", group = "search (telescope)" },
+      { "<leader>t", group = "tabs" },
+      { "<leader>w", group = "workspace session" },
+      { "<leader>x", group = "trouble" },
+    },
   },
 }

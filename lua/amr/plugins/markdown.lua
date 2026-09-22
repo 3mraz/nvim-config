@@ -23,8 +23,9 @@ local function obsidian_vaults()
   return paths
 end
 
--- Scratch vault that files living outside a real vault get copied into.
-local TMP_VAULT = vim.fn.expand("~/Documents/tmp")
+-- Subfolder (inside the real vault) that out-of-vault files get copied into,
+-- so they render with all your Obsidian config rather than in a bare vault.
+local SCRATCH_SUBDIR = "nvim-scratch"
 
 local function in_a_vault(file)
   for _, vault in ipairs(obsidian_vaults()) do
@@ -35,15 +36,49 @@ local function in_a_vault(file)
   return false
 end
 
+-- The real vault that carries your Obsidian config (themes, plugins, settings):
+-- a registered vault with a .obsidian/ directory, preferring a top-level one
+-- (not another vault nested inside it).
+local function primary_vault()
+  local candidates = {}
+  for _, v in ipairs(obsidian_vaults()) do
+    if vim.fn.isdirectory(v .. "/.obsidian") == 1 then
+      table.insert(candidates, v)
+    end
+  end
+  table.sort(candidates, function(a, b)
+    return #a < #b
+  end)
+  for _, v in ipairs(candidates) do
+    local nested = false
+    for _, other in ipairs(candidates) do
+      if other ~= v and v:sub(1, #other + 1) == other .. "/" then
+        nested = true
+        break
+      end
+    end
+    if not nested then
+      return v
+    end
+  end
+  return candidates[1]
+end
+
 -- Obsidian can only open files that live inside a vault, so mirror the buffer
--- into TMP_VAULT and open that copy instead. Editing the copy does not write
--- back to the original.
-local function copy_to_tmp_vault(file)
-  vim.fn.mkdir(TMP_VAULT, "p")
-  local target = TMP_VAULT .. "/" .. vim.fs.basename(file)
+-- into <real vault>/nvim-scratch/ and open that copy. Editing the copy does not
+-- write back to the original.
+local function copy_into_vault(file)
+  local vault = primary_vault()
+  if not vault then
+    vim.notify("No Obsidian vault with a .obsidian config was found", vim.log.levels.ERROR)
+    return nil
+  end
+  local dir = vault .. "/" .. SCRATCH_SUBDIR
+  vim.fn.mkdir(dir, "p")
+  local target = dir .. "/" .. vim.fs.basename(file)
   local ok, err = vim.uv.fs_copyfile(file, target)
   if not ok then
-    vim.notify("Could not copy into tmp vault: " .. tostring(err), vim.log.levels.ERROR)
+    vim.notify("Could not copy into vault: " .. tostring(err), vim.log.levels.ERROR)
     return nil
   end
   return target
@@ -61,11 +96,11 @@ local function open_in_obsidian()
 
   local target = file
   if not in_a_vault(file) then
-    target = copy_to_tmp_vault(file)
+    target = copy_into_vault(file)
     if not target then
       return
     end
-    vim.notify("Copied to tmp vault: " .. target, vim.log.levels.INFO)
+    vim.notify("Copied into vault: " .. target, vim.log.levels.INFO)
   end
 
   vim.ui.open("obsidian://open?path=" .. encode_path(target))

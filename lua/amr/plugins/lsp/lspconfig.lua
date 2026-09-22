@@ -81,6 +81,14 @@ return {
 
     vim.lsp.config("*", {
       capabilities = capabilities,
+      -- KEEP THIS. Incremental LSP sync desyncs a client's cached copy of the
+      -- buffer and crashes on edit ("vim/lsp/sync.lua ... compute_*_range
+      -- assertion failed"). It reproduces across Neovim rebuilds (dev-932 and
+      -- dev-1693 both), so it is not a version bug: send the full document
+      -- instead of diffs. Negligible cost for normal files.
+      flags = {
+        allow_incremental_sync = false,
+      },
     })
 
     vim.lsp.config("svelte", {
@@ -145,5 +153,27 @@ return {
         },
       },
     })
+
+    -- rust-analyzer comes from rustup (`rustup component add rust-analyzer`),
+    -- not mason, so mason-lspconfig's automatic_enable never sees it and it
+    -- has to be enabled by hand.
+    vim.lsp.config("rust_analyzer", {
+      settings = {
+        ["rust-analyzer"] = {
+          cargo = {
+            -- build scripts matter here: libafl_qemu generates bindings in
+            -- build.rs, and without this hover/goto into it comes up empty
+            buildScripts = { enable = true },
+            -- give rust-analyzer its own target/rust-analyzer directory.
+            -- Otherwise its background `cargo check` holds the artifact lock
+            -- on target/, and a `cargo doc`/`cargo build` in a terminal sits
+            -- at "Blocking waiting for file lock" until nvim is closed.
+            targetDir = true,
+          },
+          procMacro = { enable = true },
+        },
+      },
+    })
+    vim.lsp.enable("rust_analyzer")
   end,
 }

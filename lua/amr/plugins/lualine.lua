@@ -50,6 +50,18 @@ return {
       },
     }
 
+    -- LSP progress: without this an indexing server and a broken one look
+    -- identical -- both just answer "No information available" on hover.
+    local spinner = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+    local function lsp_progress()
+      local status = vim.lsp.status()
+      if status == "" then
+        return ""
+      end
+      local frame = spinner[math.floor(vim.uv.hrtime() / 1e8) % #spinner + 1]
+      return frame .. " " .. status:gsub("%s+", " "):sub(1, 45)
+    end
+
     -- configure lualine with modified theme
     lualine.setup({
       options = {
@@ -57,6 +69,10 @@ return {
       },
       sections = {
         lualine_x = {
+          {
+            lsp_progress,
+            color = { fg = "#65D1FF" },
+          },
           {
             lazy_status.updates,
             cond = lazy_status.has_updates,
